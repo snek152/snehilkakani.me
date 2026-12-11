@@ -13,12 +13,17 @@ const HOLD_S = 1.7;
 const DISSOLVE_S = 1.3;
 const CYCLE_S = IDLE_S + BUILD_S + HOLD_S + DISSOLVE_S;
 const INTRO_S = 2.2;
+const STILL_T = IDLE_S + BUILD_S + 0.1;
 const NEUTRAL = "200, 205, 220";
 const ACCENT = "68, 120, 238";
 
-type IconDraw = (g: CanvasRenderingContext2D, s: number, lw: number) => void;
+export type IconDraw = (
+  g: CanvasRenderingContext2D,
+  s: number,
+  lw: number,
+) => void;
 
-const ICONS: IconDraw[] = [
+export const ICONS: IconDraw[] = [
   (g, s, lw) => {
     g.beginPath();
     g.moveTo(-0.34 * s, -0.2 * s);
@@ -89,10 +94,13 @@ function ease(p: number): number {
   return c * c * (3 - 2 * c);
 }
 
-function phase(t: number): { icon: number; m: number; rumble: number } {
+function phase(
+  t: number,
+  count: number,
+): { icon: number; m: number; rumble: number } {
   const cycle = Math.floor(t / CYCLE_S);
   const c = t - cycle * CYCLE_S;
-  const icon = cycle % ICONS.length;
+  const icon = cycle % count;
   if (c < IDLE_S) return { icon, m: 0, rumble: 0 };
   if (c < IDLE_S + BUILD_S) {
     const p = (c - IDLE_S) / BUILD_S;
@@ -103,7 +111,23 @@ function phase(t: number): { icon: number; m: number; rumble: number } {
   return { icon, m: 1 - ease(p), rumble: 0.6 * Math.sin(p * Math.PI) };
 }
 
-export default function TerrainField({ className }: { className?: string }) {
+export type TerrainSlot = { x: number; y: number };
+
+export default function TerrainField({
+  className,
+  offset = 0,
+  introS = INTRO_S,
+  text,
+  slots,
+  slotSize = 0.22,
+}: {
+  className?: string;
+  offset?: number;
+  introS?: number;
+  text?: string;
+  slots?: TerrainSlot[];
+  slotSize?: number;
+}) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const reduceMotion = useMotionPreference();
 
@@ -126,41 +150,108 @@ export default function TerrainField({ className }: { className?: string }) {
       mask.height = rows;
       const g = mask.getContext("2d", { willReadFrequently: true });
       if (!g) return;
-      const s = Math.min(cols, rows) * 0.5;
-      masks = ICONS.map((draw) => {
-        g.clearRect(0, 0, cols, rows);
-        g.save();
-        g.translate(cols / 2, rows / 2);
-        g.strokeStyle = "#fff";
-        g.lineCap = "round";
-        g.lineJoin = "round";
-        draw(g, s, Math.max(2, s * 0.085));
-        g.restore();
+      const read = () => {
         const data = g.getImageData(0, 0, cols, rows).data;
         const out = new Float32Array(cols * rows);
         for (let n = 0; n < out.length; n++) out[n] = data[n * 4 + 3] / 255;
         return out;
+      };
+      g.clearRect(0, 0, cols, rows);
+      g.strokeStyle = "#fff";
+      g.fillStyle = "#fff";
+      g.lineCap = "round";
+      g.lineJoin = "round";
+      if (text) {
+        const family =
+          getComputedStyle(canvas).getPropertyValue("--font-clash-display") ||
+          "sans-serif";
+        let size = rows * 0.62;
+        g.font = `700 ${size}px ${family}`;
+        const w = g.measureText(text).width;
+        if (w > cols * 0.9) {
+          size *= (cols * 0.9) / w;
+          g.font = `700 ${size}px ${family}`;
+        }
+        g.textAlign = "center";
+        g.textBaseline = "middle";
+        g.fillText(text, cols / 2, rows / 2);
+        masks = [read()];
+        return;
+      }
+      const place = (draw: IconDraw, x: number, y: number, s: number) => {
+        g.save();
+        g.translate(x, y);
+        draw(g, s, slots ? Math.max(1.5, s * 0.06) : Math.max(2, s * 0.085));
+        g.restore();
+      };
+      if (slots) {
+        const union = new Float32Array(cols * rows);
+        ICONS.forEach((draw, i) => {
+          const slot = slots[i];
+          const x = cols / 2 + slot.x * rows;
+          const y = rows / 2 + slot.y * rows;
+          const size = rows * slotSize;
+          g.clearRect(0, 0, cols, rows);
+          place(draw, x, y, size);
+          const probe = read();
+          let x0 = cols;
+          let x1 = -1;
+          let y0 = rows;
+          let y1 = -1;
+          for (let n = 0; n < probe.length; n++) {
+            if (probe[n] < 0.3) continue;
+            const px = n % cols;
+            const py = (n - px) / cols;
+            if (px < x0) x0 = px;
+            if (px > x1) x1 = px;
+            if (py < y0) y0 = py;
+            if (py > y1) y1 = py;
+          }
+          g.clearRect(0, 0, cols, rows);
+          place(
+            draw,
+            x - ((x0 + x1 + 1) / 2 - x),
+            y - ((y0 + y1 + 1) / 2 - y),
+            size,
+          );
+          const aligned = read();
+          for (let n = 0; n < aligned.length; n++)
+            if (aligned[n] > union[n]) union[n] = aligned[n];
+        });
+        masks = [union];
+        return;
+      }
+      const s = Math.min(cols, rows) * 0.5;
+      masks = ICONS.map((draw) => {
+        g.clearRect(0, 0, cols, rows);
+        place(draw, cols / 2, rows / 2, s);
+        return read();
       });
     };
 
     const resize = () => {
       const dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
-      width = window.innerWidth;
-      height = window.innerHeight;
+      width = canvas.clientWidth;
+      height = canvas.clientHeight;
       canvas.width = Math.round(width * dpr);
       canvas.height = Math.round(height * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       cols = Math.ceil(width / CELL);
       rows = Math.ceil(height / CELL);
+      if (cols === 0 || rows === 0) {
+        masks = [];
+        return;
+      }
       build();
     };
 
-    const draw = (seconds: number) => {
+    const draw = (seconds: number, intro: number) => {
       ctx.clearRect(0, 0, width, height);
       if (masks.length === 0) return;
-      const { icon, m, rumble } = phase(seconds);
+      const { icon, m, rumble } = slots
+        ? { icon: 0, m: 1, rumble: 0 }
+        : phase(seconds, masks.length);
       const mask = masks[icon];
-      const intro = ease(seconds / INTRO_S);
       const reach = Math.hypot(cols, rows) * 0.6 * intro;
       const cx = cols / 2;
       const cy = rows / 2;
@@ -195,6 +286,7 @@ export default function TerrainField({ className }: { className?: string }) {
           h *= h;
 
           const icon01 = mask[n];
+          if (slots && icon01 === 0) continue;
           h *= 1 - 0.65 * m * (1 - icon01);
           h = h * (1 - m * icon01) + m * icon01;
           h +=
@@ -231,20 +323,22 @@ export default function TerrainField({ className }: { className?: string }) {
       ctx.restore();
     };
 
+    const still = reduceMotion || !!slots;
     resize();
     const onResize = () => {
       resize();
-      if (reduceMotion) draw(IDLE_S + BUILD_S + 0.1 + INTRO_S);
+      if (still) draw(STILL_T, 1);
     };
     window.addEventListener("resize", onResize);
 
-    if (reduceMotion) {
-      draw(IDLE_S + BUILD_S + 0.1 + INTRO_S);
+    if (still) {
+      draw(STILL_T, 1);
     } else {
       const start = performance.now();
       const tick = (now: number) => {
         rafId = requestAnimationFrame(tick);
-        draw((now - start) / 1000);
+        const elapsed = (now - start) / 1000;
+        draw(elapsed + offset, ease(elapsed / introS));
       };
       rafId = requestAnimationFrame(tick);
     }
@@ -253,7 +347,7 @@ export default function TerrainField({ className }: { className?: string }) {
       window.removeEventListener("resize", onResize);
       if (rafId !== null) cancelAnimationFrame(rafId);
     };
-  }, [reduceMotion]);
+  }, [reduceMotion, offset, introS, text, slots, slotSize]);
 
   return <canvas ref={canvasRef} aria-hidden className={className} />;
 }

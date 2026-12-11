@@ -4,7 +4,7 @@ import { Aperture, Binary, SlidersVertical, Terminal } from "lucide-react";
 import { useMemo } from "react";
 import { motion, useTransform } from "motion/react";
 import type { MotionValue } from "motion/react";
-import { SWEEP_RADIAL } from "./DitherReveal";
+import { sweepMask } from "./DitherReveal";
 import HalftoneHalo from "./HalftoneHalo";
 import { EASE_OUT } from "@/app/lib/motion";
 
@@ -59,13 +59,7 @@ export default function OrbitStage({
   const iconSize = 18 * scale;
   const centerSize = 64 * scale;
   const lineLength = RADIUS * scale;
-  const mask = useTransform(front, (p) => {
-    if (p <= 0) return "none";
-    const reach = Math.hypot(window.innerWidth, window.innerHeight) / 2;
-    const outer = (p / SWEEP_RADIAL) * reach;
-    const inner = Math.max(0, ((p - (1 - SWEEP_RADIAL)) / SWEEP_RADIAL) * reach);
-    return `radial-gradient(circle at 50% 50%, transparent ${inner}px, #000 ${outer}px)`;
-  });
+  const mask = useTransform(front, sweepMask);
   const haloShape = useMemo(
     () => ({
       lines: LOADER_MARKS.map(({ angle }) => ({ angle, length: lineLength })),
@@ -81,13 +75,18 @@ export default function OrbitStage({
       style={{ maskImage: mask, WebkitMaskImage: mask }}
       initial={frozen ? false : { opacity: 0 }}
       animate={{ opacity: 1 }}
-      transition={frozen ? { duration: 0 } : { duration: 0.32, ease: "easeOut" }}
+      transition={
+        frozen ? { duration: 0 } : { duration: 0.32, ease: "easeOut" }
+      }
     >
-
       <motion.div
         initial={frozen ? false : undefined}
         animate={frozen ? { rotate: 0 } : { rotate: [0, 2.2, 0, -2.2, 0] }}
-        transition={frozen ? { duration: 0 } : { duration: 5, repeat: Infinity, ease: "easeInOut" }}
+        transition={
+          frozen
+            ? { duration: 0 }
+            : { duration: 5, repeat: Infinity, ease: "easeInOut" }
+        }
       >
         <motion.div
           className="relative"
@@ -111,7 +110,9 @@ export default function OrbitStage({
             }}
           />
 
-          {!frozen && <HalftoneHalo size={lineLength * 2 + 80} shape={haloShape} />}
+          {!frozen && (
+            <HalftoneHalo size={lineLength * 2 + 80} shape={haloShape} />
+          )}
 
           {LOADER_MARKS.map(({ angle }, index) => {
             const delayMs = (0.22 + index * 0.1) * 1000;
@@ -144,48 +145,50 @@ export default function OrbitStage({
           })}
 
           {LOADER_MARKS.map(({ Icon, label, x, y }, index) => {
-              const delayMs = (0.2 + index * 0.1) * 1000;
-              const durationMs = 620;
-              return (
-                <motion.div
-                  key={label}
-                  data-material
-                  className="glass-tile absolute left-1/2 top-1/2 flex items-center justify-center text-fg"
-                  style={{
-                    width: markSize,
-                    height: markSize,
-                    translate: "-50% -50%",
-                  }}
-                  initial={frozen ? false : { opacity: 0, x: 0, y: 0, scale: 0.7 }}
-                  animate={
-                    frozen
-                      ? { opacity: 1, x: x * scale, y: y * scale, scale: 1 }
-                      : {
-                          opacity: 1,
-                          x,
-                          y,
-                          scale: 1,
-                        }
-                  }
-                  transition={
-                    frozen
-                      ? { duration: 0 }
-                      : {
-                          duration: durationMs / 1000,
-                          delay: delayMs / 1000,
-                          ease: EASE_OUT,
-                        }
-                  }
-                >
-                  <Icon size={iconSize} strokeWidth={1.65} aria-label={label} />
-                  {showLabels && (
-                    <span className="absolute left-1/2 top-full mt-2 -translate-x-1/2 whitespace-nowrap text-[length:var(--text-meta)] tracking-[var(--track-text-sm)] text-dim">
-                      {label}
-                    </span>
-                  )}
-                </motion.div>
-              );
-            })}
+            const delayMs = (0.2 + index * 0.1) * 1000;
+            const durationMs = 620;
+            return (
+              <motion.div
+                key={label}
+                data-material
+                className="glass-tile absolute left-1/2 top-1/2 flex items-center justify-center text-fg"
+                style={{
+                  width: markSize,
+                  height: markSize,
+                  translate: "-50% -50%",
+                }}
+                initial={
+                  frozen ? false : { opacity: 0, x: 0, y: 0, scale: 0.7 }
+                }
+                animate={
+                  frozen
+                    ? { opacity: 1, x: x * scale, y: y * scale, scale: 1 }
+                    : {
+                        opacity: 1,
+                        x,
+                        y,
+                        scale: 1,
+                      }
+                }
+                transition={
+                  frozen
+                    ? { duration: 0 }
+                    : {
+                        duration: durationMs / 1000,
+                        delay: delayMs / 1000,
+                        ease: EASE_OUT,
+                      }
+                }
+              >
+                <Icon size={iconSize} strokeWidth={1.65} aria-label={label} />
+                {showLabels && (
+                  <span className="absolute left-1/2 top-full mt-2 -translate-x-1/2 whitespace-nowrap text-[length:var(--text-meta)] tracking-[var(--track-text-sm)] text-dim">
+                    {label}
+                  </span>
+                )}
+              </motion.div>
+            );
+          })}
 
           <span
             className="absolute left-1/2 top-1/2 block rotate-45 bg-accent"

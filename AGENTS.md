@@ -527,19 +527,56 @@ none; }` off that attribute — `display`, not `opacity`, because the layer
   special-cases `currentTime > 0 ? formatTime(currentTime) : "0:00"` for the
   elapsed label so a track sitting at the start reads `0:00`, not `--:--`.
 
-### Terrain experiment
+### Terrain
 
-- `/terrain` (`TerrainField`, `app/lib/components/lab/`) is an unlinked,
-  `noindex`, `robots.ts`-disallowed experiment and bypasses `AppShell` like
-  the two render pages. One canvas of dots on the shared `HALFTONE_CELL` grid
-  is a heightfield: three warped sines, ridged and squared, drive dot size,
-  alpha and a small upward offset (the depth read). Every 6.4s a rumble (radial
-  ripple, canvas shake, per-dot jitter) pulls the heights to a rasterised
-  icon mask (terminal, sliders, binary, aperture), which is drawn in accent
-  and dissolves back. The reveal is a radial wipe from the centre. Dots are
-  batched into 6 size/alpha levels per colour, one `Path2D` each, so a frame
-  is 12 fills. 20k dots at 1440x900 held 60fps in headless Chromium. Not wired
-  into the real loader.
+- `TerrainField` (`app/lib/components/lab/`) is one canvas of dots on the
+  shared `HALFTONE_CELL` grid acting as a heightfield: three warped sines,
+  ridged and squared, drive dot size, alpha and a small upward offset (the
+  depth read). A rumble (radial ripple, canvas shake, per-dot jitter) pulls the
+  heights to a rasterised mask, drawn in accent, then dissolves back. Dots are
+  batched into 6 size/alpha levels per colour, one `Path2D` each, so a frame is
+  12 fills. 20k dots at 1440x900 held 60fps in headless Chromium. It sizes
+  from its own `clientWidth/Height` and does nothing at zero size (the
+  `data-loader-seen` gate hides the loader with `display: none`).
+- Three mask sources: the default cycles terminal, sliders, binary, aperture;
+  `text` rasterises a string in Clash Display Bold (read from the
+  `--font-clash-display` custom property); `slots` places all four icons at
+  offsets from the centre in units of canvas height and renders one still
+  frame (meta image).
+  `offset` skips into the cycle and `introS` sets the radial reveal time.
+- The loader is its own component, `loader/TerrainStage`, not `TerrainField`
+  (which stays as the `/terrain` screensaver). It is a halftone shading of a
+  perspective landscape on the fixed 8px `HALFTONE_CELL` grid: each cell below
+  the horizon (10% down) inverse-projects its own screen position to a world
+  point, samples the ridged heightfield there (travelling toward the camera by
+  offsetting `z` with time), and draws a dot whose size and alpha come from
+  height and fog, lifted by height so the ridges read as relief. It fills the
+  whole viewport; the earlier world-spaced-row version left most of it empty
+  and read as flat. The icons are not separate particles: lit cells of the
+  four icon masks are cells of the same grid. They resolve through the 4x4
+  Bayer matrix as a radial ring crosses the screen from the centre (ring
+  brightens the terrain, the 3x3-max halo of the masks clears 30% of it
+  behind them), neutral to accent. Heights are four sines with a
+  high-frequency octave, and each dot is lit by the slope toward a side
+  light so crests catch brightness. Exit (`EXIT_MS` 1100, the overlay fades from 25% on so the page rises through the melt) drops dots out in a
+  per-cell noise order as the heights flatten and the overlay fades; a radial
+  exit read as a film wipe and was rejected.
+  `COMPLETE_MS` is 2600. Rejected: a rumbling single icon, a flat field with
+  icons fading in, and flying particles borrowed from sparse perspective rows
+  (disconnected from the terrain, a thud on form).
+  `OrbitStage`, `DitherReveal` (still imported by `OrbitStage`) and
+  `LoaderMatrix` are not mounted by the loader but kept for the render pages
+  and in case the old loader is wanted back.
+- `/terrain/meta` and `/terrain/linkedin` (`TerrainPoster`, `TerrainBanner`) keep the
+  site's `WaveField` (`intensity` 1.7) as the background and draw only the four
+  icons from `TerrainField` (`slots` skips non-icon cells), left of where the
+  loader matrix sits and smaller than the first poster.
+- It is the 404 (`app/not-found.tsx`): `text="404"` in a bounded canvas beside
+  the copy, not a background, because a full-bleed terrain would be a second
+  ambient layer over `WaveField`.
+- `/terrain` (all icons, full viewport) and `/terrain/meta` (1200x630 poster:
+  name left, 2x2 icon slots where `LoaderMatrix` sits) are unlinked, `noindex`,
+  `robots.ts`-disallowed and bypass `AppShell` (`startsWith("/terrain")`).
 
 ### Gallery and lightbox
 

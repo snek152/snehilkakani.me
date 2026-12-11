@@ -224,12 +224,14 @@ interface WaveFieldProps {
   className?: string;
   frozenAtMs?: number;
   intensity?: number;
+  mute?: number;
 }
 
 export default function WaveField({
   className = DEFAULT_CLASS,
   frozenAtMs,
   intensity = 1,
+  mute = 0,
 }: WaveFieldProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const reduceMotion = useMotionPreference();
@@ -442,10 +444,15 @@ export default function WaveField({
       const gw = hcanvas.width;
       const gh = hcanvas.height;
       const cells = hctx.getImageData(0, 0, gw, gh).data;
+      const accentRgb = DOT_ACCENT_RGB.split(", ")
+        .map((v, k) =>
+          Math.round(+v + (+DOT_NEUTRAL_RGB.split(", ")[k] - +v) * mute),
+        )
+        .join(", ");
       for (let bucket = 0; bucket < 2; bucket++) {
         ctx.fillStyle =
           bucket === 0
-            ? `rgba(${DOT_ACCENT_RGB}, ${Math.min(1, DOT_ACCENT_ALPHA * intensity)})`
+            ? `rgba(${accentRgb}, ${Math.min(1, (DOT_ACCENT_ALPHA + (DOT_NEUTRAL_ALPHA - DOT_ACCENT_ALPHA) * mute) * intensity)})`
             : `rgba(${DOT_NEUTRAL_RGB}, ${Math.min(1, DOT_NEUTRAL_ALPHA * intensity)})`;
         ctx.beginPath();
         for (let gy = 0; gy < gh; gy++) {
@@ -534,7 +541,7 @@ export default function WaveField({
       document.removeEventListener("visibilitychange", handleVisibility);
       window.removeEventListener("resize", handleResize);
     };
-  }, [reduceMotion, frozenAtMs, intensity]);
+  }, [reduceMotion, frozenAtMs, intensity, mute]);
 
   return <canvas ref={canvasRef} aria-hidden className={className} />;
 }

@@ -1,6 +1,13 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { usePathname } from "next/navigation";
 import { AnimatePresence } from "motion/react";
 import CursorGlow from "./CursorGlow";
@@ -31,11 +38,14 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const prevIndexRef = useRef<number | null>(null);
 
   const currentIndex = navItems.findIndex((item) =>
-    item.end ? pathname === item.href : pathname.startsWith(item.href)
+    item.end ? pathname === item.href : pathname.startsWith(item.href),
   );
   const prevIndex = prevIndexRef.current;
   const direction: 1 | -1 | 0 =
-    currentIndex === -1 || prevIndex === null || prevIndex === -1 || currentIndex === prevIndex
+    currentIndex === -1 ||
+    prevIndex === null ||
+    prevIndex === -1 ||
+    currentIndex === prevIndex
       ? 0
       : currentIndex > prevIndex
         ? 1
@@ -58,7 +68,11 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     setIntroReady(true);
   }, []);
 
-  if (pathname === "/meta-image" || pathname === "/linkedin-banner" || pathname === "/terrain") {
+  if (
+    pathname === "/meta-image" ||
+    pathname === "/linkedin-banner" ||
+    pathname.startsWith("/terrain")
+  ) {
     return children;
   }
 
@@ -77,7 +91,9 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           <CursorGlow />
           <ScrollProgressRail />
           <AnimatePresence>
-            {!introReady && <LoadingScreen key="loader" onDone={handleLoaderDone} />}
+            {!introReady && (
+              <LoadingScreen key="loader" onDone={handleLoaderDone} />
+            )}
           </AnimatePresence>
           <Sidebar />
           <IntroReadyContext.Provider value={introReady}>

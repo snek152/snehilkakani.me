@@ -1,8 +1,9 @@
 import Link from "next/link";
+import TerrainField from "@/app/lib/components/lab/TerrainField";
 
 export default function NotFound() {
   return (
-    <section className="flex min-h-[70vh] items-center px-6 py-16 sm:px-8 lg:px-12">
+    <section className="grid min-h-[70vh] items-center gap-10 px-6 py-16 sm:px-8 lg:grid-cols-2 lg:px-12">
       <div className="max-w-[var(--measure-body)]">
         <h1 className="m-0 font-display text-[length:var(--size-display-lg)] font-bold tracking-[var(--track-display-lg)] text-fg">
           Route not found.
@@ -17,6 +18,11 @@ export default function NotFound() {
           Back home
         </Link>
       </div>
+      <TerrainField
+        text="404"
+        introS={1.4}
+        className="block h-56 w-full lg:h-80"
+      />
     </section>
   );
 }

@@ -10,6 +10,14 @@ const BAND = 0.03;
 export const SWEEP_RADIAL = 0.8;
 const CELL = HALFTONE_CELL / 2;
 
+export function sweepMask(p: number): string {
+  if (p <= 0) return "none";
+  const reach = Math.hypot(window.innerWidth, window.innerHeight) / 2;
+  const outer = (p / SWEEP_RADIAL) * reach;
+  const inner = Math.max(0, ((p - (1 - SWEEP_RADIAL)) / SWEEP_RADIAL) * reach);
+  return `radial-gradient(circle at 50% 50%, transparent ${inner}px, #000 ${outer}px)`;
+}
+
 export default function DitherReveal({
   reveal,
   durationMs,
