@@ -556,9 +556,8 @@ none; }` off that attribute — `display`, not `opacity`, because the layer
   four icon masks are cells of the same grid. They resolve through the 4x4
   Bayer matrix as a radial ring crosses the screen from the centre (ring
   brightens the terrain, the 3x3-max halo of the masks clears 30% of it
-  behind them), neutral to accent. Heights are four sines with a
-  high-frequency octave, and each dot is lit by the slope toward a side
-  light so crests catch brightness. Exit (`EXIT_MS` 1100, the overlay fades from 25% on so the page rises through the melt) drops dots out in a
+  behind them), neutral to accent. Heights are five sines (a high-frequency octave and a slow broad swell that gives the far ridges depth), and each dot is lit by the slope toward a side
+  light so crests catch brightness. Once formed, the icon dots shimmer: a diagonal sine sweep (`t * 2.4`) gated by the Bayer matrix shrinks and dims a changing subset of cells by up to 30%, so the icons breathe like the wave field instead of standing still. Exit (`EXIT_MS` 1100, the overlay fades from 25% on so the page rises through the melt) drops dots out in a
   per-cell noise order as the heights flatten and the overlay fades; a radial
   exit read as a film wipe and was rejected.
   `COMPLETE_MS` is 2600. Rejected: a rumbling single icon, a flat field with

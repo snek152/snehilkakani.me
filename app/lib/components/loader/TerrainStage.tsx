@@ -10,7 +10,7 @@ const CELL = HALFTONE_CELL;
 const MAX_DPR = 1.5;
 const LEVELS = 6;
 const HORIZON = 0.02;
-const LIFT = 0.22;
+const LIFT = 0.3;
 const TRAVEL = 0.55;
 const RISE_S = 1.3;
 const FORM_AT_S = 0.6;
@@ -45,7 +45,8 @@ function height(x: number, z: number, t: number) {
   const b = Math.sin(z * 1.4 + Math.sin(x * 0.8 - t * 0.1) * 1.3);
   const c = Math.sin(x * 0.5 + z * 0.7 + t * 0.12);
   const d = Math.sin(x * 2.1 + z * 1.7 + a * 1.4 + t * 0.3);
-  const h = 1 - Math.abs(a * 0.42 + b * 0.3 + c * 0.2 + d * 0.16);
+  const e = Math.sin(x * 0.28 + z * 0.35 - t * 0.08);
+  const h = 1 - Math.abs(a * 0.36 + b * 0.26 + c * 0.16 + d * 0.12 + e * 0.3);
   return h * h;
 }
 
@@ -186,13 +187,16 @@ export default function TerrainStage({ complete }: { complete: boolean }) {
           const hx =
             height(((sx - cx) / K) * z * 0.9 + 0.12, z + t * TRAVEL, t) * rise;
           const slope = clamp01(0.5 + (h - hx) * 5);
-          const base = fog * (0.18 + 0.5 * h + 0.5 * slope * h);
+          const base = fog * (0.1 + 0.6 * h + 0.6 * slope * h);
           const ground = base * (1 - 0.2 * clear) * alphaIn;
           const px = sx;
           const py = sy - h * lift * s;
           if (a > 0.01) {
-            const level = Math.min(LEVELS - 1, Math.floor(a * LEVELS));
-            const r = CELL * (0.18 + 0.26 * a) * (1 - out);
+            const sweep = Math.sin(gx * 0.22 + gy * 0.34 - t * 2.4);
+            const shimmer = clamp01(0.5 + 0.5 * sweep - bayer(gx, gy) * 0.55);
+            const live = a * (1 - 0.3 * (1 - shimmer) * ease(t - 1));
+            const level = Math.min(LEVELS - 1, Math.floor(live * LEVELS));
+            const r = CELL * (0.12 + 0.32 * live) * (1 - out);
             lit[level].moveTo(sx + r, py);
             lit[level].arc(sx, py, r, 0, Math.PI * 2);
             continue;
