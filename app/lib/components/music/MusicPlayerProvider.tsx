@@ -10,7 +10,7 @@ import {
   useState,
 } from "react";
 import type { MotionValue } from "motion/react";
-import { beats } from "@/app/lib/data/beats";
+import type { Beat } from "@/app/lib/data/beats";
 import { useMotionPreference } from "@/app/lib/components/shared/MotionPreference";
 import { useAudioAnalyser } from "./useAudioAnalyser";
 
@@ -23,6 +23,7 @@ interface MusicPlayerContextValue {
   currentTime: number;
   duration: number;
   bars: MotionValue<number>[];
+  tracks: Beat[];
 
   playTrack: (index: number) => void;
   toggleTrack: (index: number) => void;
@@ -41,7 +42,13 @@ export function useMusicPlayer() {
   return ctx;
 }
 
-export function MusicPlayerProvider({ children }: { children: React.ReactNode }) {
+export function MusicPlayerProvider({
+  tracks,
+  children,
+}: {
+  tracks: Beat[];
+  children: React.ReactNode;
+}) {
   const prefersReducedMotion = useMotionPreference();
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const activeIndexRef = useRef<number | null>(null);
@@ -84,7 +91,7 @@ export function MusicPlayerProvider({ children }: { children: React.ReactNode })
   const playTrack = useCallback(
     (index: number) => {
       const audio = audioRef.current;
-      const beat = beats[index];
+      const beat = tracks[index];
       if (!audio || !beat) return;
       activeIndexRef.current = index;
       setActiveIndex(index);
@@ -96,7 +103,7 @@ export function MusicPlayerProvider({ children }: { children: React.ReactNode })
       audio.load();
       attemptPlay(audio, index);
     },
-    [attemptPlay],
+    [attemptPlay, tracks],
   );
 
   const closeTrack = useCallback(() => {
@@ -140,7 +147,9 @@ export function MusicPlayerProvider({ children }: { children: React.ReactNode })
       if (!audio.paused) setPlaybackState("loading");
     };
     const onTimeUpdate = () => {
-      setCurrentTime(Number.isFinite(audio.currentTime) ? audio.currentTime : 0);
+      setCurrentTime(
+        Number.isFinite(audio.currentTime) ? audio.currentTime : 0,
+      );
     };
     const onError = () => {
       if (activeIndexRef.current === null) return;
@@ -151,7 +160,7 @@ export function MusicPlayerProvider({ children }: { children: React.ReactNode })
       const index = activeIndexRef.current;
       if (index === null) return;
       const next = index + 1;
-      if (next < beats.length) {
+      if (next < tracks.length) {
         playTrack(next);
         return;
       }
@@ -180,7 +189,7 @@ export function MusicPlayerProvider({ children }: { children: React.ReactNode })
       audio.removeEventListener("error", onError);
       audio.removeEventListener("ended", onEnded);
     };
-  }, [playTrack, closeTrack]);
+  }, [playTrack, closeTrack, tracks.length]);
 
   const disposeAudio = useCallback(() => {
     ++playbackRequestRef.current;
@@ -225,27 +234,30 @@ export function MusicPlayerProvider({ children }: { children: React.ReactNode })
       const index = activeIndexRef.current;
       if (index === null) return;
       const next = index + direction;
-      if (next >= 0 && next < beats.length) playTrack(next);
+      if (next >= 0 && next < tracks.length) playTrack(next);
     },
-    [playTrack],
+    [playTrack, tracks.length],
   );
 
-  const handleScrub = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
-    const audio = audioRef.current;
-    const nextTime = Number(event.target.value);
-    if (
-      !audio ||
-      !Number.isFinite(nextTime) ||
-      !Number.isFinite(audio.duration) ||
-      audio.duration <= 0
-    ) {
-      return;
-    }
+  const handleScrub = useCallback(
+    (event: React.ChangeEvent<HTMLInputElement>) => {
+      const audio = audioRef.current;
+      const nextTime = Number(event.target.value);
+      if (
+        !audio ||
+        !Number.isFinite(nextTime) ||
+        !Number.isFinite(audio.duration) ||
+        audio.duration <= 0
+      ) {
+        return;
+      }
 
-    const clampedTime = Math.min(Math.max(nextTime, 0), audio.duration);
-    audio.currentTime = clampedTime;
-    setCurrentTime(clampedTime);
-  }, []);
+      const clampedTime = Math.min(Math.max(nextTime, 0), audio.duration);
+      audio.currentTime = clampedTime;
+      setCurrentTime(clampedTime);
+    },
+    [],
+  );
 
   const value = useMemo<MusicPlayerContextValue>(
     () => ({
@@ -255,6 +267,7 @@ export function MusicPlayerProvider({ children }: { children: React.ReactNode })
       currentTime,
       duration,
       bars,
+      tracks,
       playTrack,
       toggleTrack,
       skip,
@@ -268,6 +281,7 @@ export function MusicPlayerProvider({ children }: { children: React.ReactNode })
       currentTime,
       duration,
       bars,
+      tracks,
       playTrack,
       toggleTrack,
       skip,

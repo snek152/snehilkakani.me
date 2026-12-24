@@ -5,7 +5,6 @@ import { useMotionValue, type MotionValue } from "motion/react";
 
 const BAR_COUNT = 5;
 
-
 export function useAudioAnalyser(
   audioRef: React.RefObject<HTMLAudioElement | null>,
   playing: boolean,
@@ -16,7 +15,10 @@ export function useAudioAnalyser(
   const bar2 = useMotionValue(0.12);
   const bar3 = useMotionValue(0.12);
   const bar4 = useMotionValue(0.12);
-  const bars = useMemo(() => [bar0, bar1, bar2, bar3, bar4], [bar0, bar1, bar2, bar3, bar4]);
+  const bars = useMemo(
+    () => [bar0, bar1, bar2, bar3, bar4],
+    [bar0, bar1, bar2, bar3, bar4],
+  );
 
   const audioCtxRef = useRef<AudioContext | null>(null);
   const analyserRef = useRef<AnalyserNode | null>(null);
@@ -29,7 +31,8 @@ export function useAudioAnalyser(
     if (!audioCtxRef.current) {
       const AudioContextClass =
         window.AudioContext ||
-        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+        (window as unknown as { webkitAudioContext?: typeof AudioContext })
+          .webkitAudioContext;
       if (!AudioContextClass) return;
       const ctx = new AudioContextClass();
       const source = ctx.createMediaElementSource(audio);

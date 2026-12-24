@@ -322,9 +322,11 @@ Media in a `border-border` frame with an accent-fading hairline along its foot; 
 
 An inventory of tools, never a ranking: no levels, tiers or ratings. Four grouped columns on a hairline grid, each headed by a 2px accent tick and an uppercase `0.08em` Body label; items are a 14px icon in `--dim2` (turns accent on hover) plus a Meta `text-dim` label, divided by hairlines.
 
-### Music (`TrackRow`, `FeatureTrackGrid`, `PlayerBar`)
+### Music (`MusicFinder`, `BeatGlyph`, `BeatField`)
 
-Release rows are hairline-divided. Order in `beats.ts` is the running order. The active row gets `bg-white/[0.025]`, an accent 8px marker, and the accent rule that continues down into the transport's hairline. `BeatBars` rests at `0.12` per bar when idle. **Transport** is a compact route-scoped panel `fixed bottom-4 right-4`, `w-40 sm:w-56`, `border-border bg-bg/95`, 8px blur, `rounded-sm`: the one boxed surface in the system. Its progress rail is a 1px `bg-border` line filled with `bg-accent`. Closing it or leaving `/music` tears down the audio graph.
+Row glyphs are static abstract halftone fields: a domain-warped blend of a linear and a radial wave, seeded per beat (frequencies, warp, centre, phase), inside a soft squircle envelope so the edges dissolve, Bayer-gated and drawn once. The player card is portaled to `document.body` and fixed bottom-right so the template's clip-path cannot cut it; its background is `BeatField`, a calm halftone visualizer drawn from the beat's own peak envelope (`beat-peaks.ts`) around the playhead, nudged by the live analyser bands. Two layered fields, orbiting interference (four drifting sources) and domain-warped marbling, both drawn every frame; the seed decides which leads and the other sits at 70%, in the opposite colour where it wins. Frequency and speed come from the seed. Loudness drives how fast the bands travel, bass swells the source orbit and brightness, mids deepen the warp, highs shift the frequency a few percent. The left stays faint (15%) rather than empty so the field fills the card without hurting the clock; frozen when paused.
+
+A Finder-style window, full width: three hairline circles and a centred folder title, then 72px rows with a peak waveform (44px `BeatGlyph`, display-font title, length), accent-filled selected row. The selected beat opens a 46rem `--card` Quick Look card on `SPRING_UI` The row waveform costs nothing measurable (59 fps playing, with and without it in Chromium); the per-frame cost is `WaveField`'s `getImageData` readback and `BeatField`.
 
 ### Gallery (`GalleryCell`, `Lightbox`)
 
@@ -371,7 +373,7 @@ Scramble-decode between roles using a deliberately letter-free glyph set (`01234
 - **Don't** let `--accent` (`#2563eb`, 3.87:1) carry a word.
 - **Don't** dim text with an opacity modifier.
 - **Don't** use a shadow as card elevation; the four named shadows are the whole list.
-- **Don't** add a second animated background, pinned scroll sequence, or a dotted `RouteSignal`, loader texture, hero line, scroll rail or `BeatBars`: all were tried and read worse than the solid strokes.
+- **Don't** add a second animated background, pinned scroll sequence, or a dotted `RouteSignal`, loader texture, hero line, scroll rail: all were tried and read worse than the solid strokes.
 - **Don't** introduce a fifth text size, a hand-picked literal such as `text-[0.93rem]`, or an `sm:` / `lg:` size step on a display element.
 - **Don't** use `font-extrabold` on Clash Display.
 - **Don't** use a radius above `rounded-sm`, a pill, a gradient fill, or gradient text.

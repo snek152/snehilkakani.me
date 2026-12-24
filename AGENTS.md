@@ -28,7 +28,7 @@ No test suite is configured.
 | --------------------------------- | --------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
 | `/`                               | `app/page.tsx`                                            | Home — hero, index strip, experience                                                       |
 | `/builds`                         | `app/builds/page.tsx`                                     | Featured project, project rows, stack                                                      |
-| `/music`                          | `app/music/page.tsx`                                      | Beat release list + inline route-scoped transport                                          |
+| `/music`                          | `app/music/page.tsx`                                      | Eleven-beat catalog as a filing-drawer stack of folders; the open folder is the player     |
 | `/lens`                           | `app/lens/page.tsx`                                       | Photography contact sheet + lightbox                                                       |
 | `/reach`                          | `app/reach/page.tsx`                                      | Contact                                                                                    |
 | `/meta-image`, `/linkedin-banner` | `app/meta-image/page.tsx`, `app/linkedin-banner/page.tsx` | `noindex` render surfaces, exported by hand to the OG/Twitter PNGs and the LinkedIn banner |
@@ -43,7 +43,7 @@ All content lives in TypeScript files under `app/lib/data/`. To add or edit port
 
 - `projects.ts` — `Project[]` with title, subtitle (date range), description, image, skills, and optional `link` / `github` / `privateRepo`
 - `experience.ts` — `Experience[]` with title, company, period, `logo` (`/logos/*` + aspect), and optional location, summary, details, impact, skills
-- `beats.ts` — `Beat[]` with audio file path, category, tempo, description
+- `beats.ts` — `Beat[]` with audio file path, category, tempo, description; `catalog` is the eleven shown on `/music`, picked by name in `CATALOG` and in that running order
 - `beat-durations.ts` — track lengths in seconds, generated from the MP3s with `ffprobe`; regenerate when the beats change
 - `skills.ts` — skill objects with icon (from `@icons-pack/react-simple-icons`), label, colorClass, and `type` (`"frontend"` | `"backend"` | `"AI"` | `"other"`), rendered as a grouped icon grid. It is an inventory of tools used, not a ranking — deliberately no proficiency levels, tiers or ratings, which are unfalsifiable and read as padding
 - `photos.ts` — photo metadata with EXIF-style fields (aperture, ISO, etc.)
@@ -262,7 +262,7 @@ rather than inline targets. Always respect `useMotionPreference()` (from
 `app/lib/components/shared/MotionPreference.tsx`) for reduced-motion users.
 Note that some components delegate this upstream rather than branching
 themselves — `CursorGlow` renders nothing because `CursorField` clears
-`active`, and `BeatBars` sits still because `useAudioAnalyser` never starts its
+`active`, and `BeatField` sits still because `useAudioAnalyser` never starts its
 frame loop. Check the provider before adding a branch.
 
 `LoadingScreen` is the exception that reads the preference directly, via
@@ -459,7 +459,7 @@ every number here was read from the source, not estimated.
 
 ### Shell, routing, and the music transport
 
-- The music transport (`PlayerBar`) is owned by `app/music/layout.tsx`, not
+- The music player is owned by each music page (`MusicPlayerProvider` takes the page's `tracks` queue), not
   `AppShell` — `MusicPlayerProvider` mounts only on `/music`, so audio state,
   the `<audio>` element, and the transport UI do not exist on any other
   route. `AppShell` and `Footer` carry no transport-clearance logic; `Footer`
@@ -513,8 +513,7 @@ none; }` off that attribute — `display`, not `opacity`, because the layer
   through it. It is safe to call on every play attempt because
   `createMediaElementSource` can only be called once ever per `<audio>`
   element; the context and node are created once and reused.
-- `bars` — the five-band meter driving `BeatBars` in both `FeatureTrackGrid`
-  and `TrackRow` — rests at a visible `0.12` per bar while idle, so the
+- `bars` — the five-band levels driving `BeatField` in `MusicFinder` — rest at a visible `0.12` per bar while idle, so the
   meter reads as a shape rather than a gap, and collapses back to that rest
   value the instant playback stops or reduced motion is active.
 - `toggleTrack` branches on `playbackState`, not `audio.paused`: while a
@@ -523,7 +522,7 @@ none; }` off that attribute — `display`, not `opacity`, because the layer
   it made a button showing "Pause" fall into the play branch and restart the
   same load instead of cancelling it.
 - `formatTime` (`format.ts`) returns `--:--` for any value `<= 0`, correct
-  for an unknown duration and wrong for a playhead at rest. `PlayerBar`
+  for an unknown duration and wrong for a playhead at rest. `FolderStack`
   special-cases `currentTime > 0 ? formatTime(currentTime) : "0:00"` for the
   elapsed label so a track sitting at the start reads `0:00`, not `--:--`.
 
@@ -676,10 +675,7 @@ none; }` off that attribute — `display`, not `opacity`, because the layer
 
 ### Motion details beyond the general rule
 
-- `MusicPage`'s row stagger caps at `Math.min(position, 6) * beats(0.04)`.
-  The previous grid (0.05-beat step, capped at ten) put `0.33s` between the
-  first and last row landing, long enough to watch rows queue up; the
-  smaller step and lower cap roughly halve the span to `0.16s`.
+- `FolderStack` entrances are the standard fade-up on each row's own `whileInView`; the old capped stagger is gone with the long list.
 - `ExperienceList` rows keep their own `-6%` bottom `viewport` margin and
   deliberately do NOT match `DrawnRule`'s `240px` `DRAW_LEAD` — matching
   them would couple a structural rule to a content reveal just to force
@@ -838,16 +834,7 @@ none; }` off that attribute — `display`, not `opacity`, because the layer
   `affiliation`, not `alumniOf`, for Cal Poly — he is enrolled, not
   graduated — and `jobTitle: "Software Engineer Intern"`, matching the
   real entry rather than the shorter role label the hero cycles.
-- `beats.ts`'s array order IS the running order on `/music` — nothing sorts
-  at render. It is sequenced, not alphabetical (alphabetical order used to
-  open on "Alien Trap" next to "Alien Trap 3", reading like a directory
-  listing of variants), under three rules: no two adjacent entries share a
-  `category`; the first five rows cover all five categories, so the top of
-  the page demonstrates range before a visitor decides to keep scrolling;
-  and name variants never sit adjacent while tempo swings between
-  neighbours. `Ascension` leads deliberately, as the most immediately
-  genre-legible entry (160 BPM). Reorder freely but keep the three rules —
-  do not re-alphabetize.
+- `/music` shows `catalog` (eleven beats, picked by name; any beat left out of `CATALOG` stays in the file unshown). `CATALOG`'s name order is the running order: no two adjacent categories, all five in the first five, `Ascension` first. The page mimics a Finder window (`MusicFinder`), full width with no side borders: a toolbar (three hairline circles, centred folder title), then 72px rows of index, glyph, body-size title, a real-audio peak waveform (`Waveform`, peaks from `npm run gen:peaks` into `beat-peaks.ts`; regenerate when beats change) that fills as the track plays, and meta-size length. Style, tempo and the other facts live only on the Quick Look card. `BeatGlyph` is a static halftone icon: an abstract field: a domain-warped blend of a linear and a radial sine wave inside a soft, seeded squircle envelope (every parameter comes from the seed; `catalog` seeds by index unless the beat sets one), Bayer-gated, fg where bright and accent where dim, drawn once. Spinning solids, flat stock-style silhouettes and hard geometric patterns (rings, checkers, rays) were tried and rejected. Selecting a row plays it, turns it accent blue and opens `QuickLook`, a 46rem card that springs out of the row with a big clock, Tempo/Style/Length and transport over `BeatField`. Its clock is frozen during the exit so closing never flashes 0:00. The old tiny `BeatBars` meter is deleted. Tried and replaced: index cards, category dividers, tabbed folders, a column header and status bar.
 - `RoleCycle`'s `ROLES` order is load-bearing: index 0 is what
   reduced-motion visitors see permanently and what a recruiter reads first,
   so an engineering title leads (`"Software Engineer"`); the rest are

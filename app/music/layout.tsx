@@ -1,5 +1,4 @@
 import { routeMetadata } from "@/app/lib/metadata";
-import { MusicPlayerProvider } from "@/app/lib/components/music/MusicPlayerProvider";
 
 export const metadata = routeMetadata({
   title: "Music",
@@ -11,5 +10,5 @@ export const metadata = routeMetadata({
 export default function MusicLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
-  return <MusicPlayerProvider>{children}</MusicPlayerProvider>;
+  return children;
 }
