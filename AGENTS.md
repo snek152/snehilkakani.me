@@ -526,6 +526,8 @@ none; }` off that attribute — `display`, not `opacity`, because the layer
   special-cases `currentTime > 0 ? formatTime(currentTime) : "0:00"` for the
   elapsed label so a track sitting at the start reads `0:00`, not `--:--`.
 
+- `useMediaSession` (`MusicPlayerProvider` calls it) publishes the active beat to the OS: title, "Snehil Kakani", the 192/512 site icons as artwork, a position scrubber, and play/pause/previous/next/seek handlers that reuse `toggleTrack`/`skip`. Closing the card clears metadata and handlers so the lock-screen widget disappears. Verified in Chromium by capturing the registered handlers and calling them; not tested on a real iPhone, where routing the element through the `AudioContext` may let iOS suspend playback on lock.
+
 ### Terrain
 
 - `TerrainField` (`app/lib/components/lab/`) is one canvas of dots on the

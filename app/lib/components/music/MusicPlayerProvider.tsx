@@ -13,6 +13,7 @@ import type { MotionValue } from "motion/react";
 import type { Beat } from "@/app/lib/data/beats";
 import { useMotionPreference } from "@/app/lib/components/shared/MotionPreference";
 import { useAudioAnalyser } from "./useAudioAnalyser";
+import { useMediaSession } from "./useMediaSession";
 
 type PlaybackState = "loading" | "playing" | "paused" | "error";
 
@@ -258,6 +259,20 @@ export function MusicPlayerProvider({
     },
     [],
   );
+
+  const onMediaToggle = useCallback(() => {
+    if (activeIndexRef.current !== null) toggleTrack(activeIndexRef.current);
+  }, [toggleTrack]);
+
+  useMediaSession({
+    audioRef,
+    beat: activeIndex === null ? null : tracks[activeIndex],
+    playing: playbackState === "playing",
+    currentTime,
+    duration,
+    onToggle: onMediaToggle,
+    onSkip: skip,
+  });
 
   const value = useMemo<MusicPlayerContextValue>(
     () => ({
