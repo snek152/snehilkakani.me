@@ -25,7 +25,7 @@ interface MusicPlayerContextValue {
   bars: MotionValue<number>[];
   tracks: Beat[];
 
-  playTrack: (index: number) => void;
+  playTrack: (index: number, autoplay?: boolean) => void;
   toggleTrack: (index: number) => void;
   skip: (direction: 1 | -1) => void;
   handleScrub: (event: React.ChangeEvent<HTMLInputElement>) => void;
@@ -89,19 +89,19 @@ export function MusicPlayerProvider({
   );
 
   const playTrack = useCallback(
-    (index: number) => {
+    (index: number, autoplay = true) => {
       const audio = audioRef.current;
       const beat = tracks[index];
       if (!audio || !beat) return;
       activeIndexRef.current = index;
       setActiveIndex(index);
       setError(null);
-      setPlaybackState("loading");
+      setPlaybackState(autoplay ? "loading" : "paused");
       setCurrentTime(0);
       setDuration(0);
       audio.src = beat.file;
       audio.load();
-      attemptPlay(audio, index);
+      if (autoplay) attemptPlay(audio, index);
     },
     [attemptPlay, tracks],
   );

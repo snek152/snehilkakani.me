@@ -3,11 +3,20 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion, useIsPresent } from "motion/react";
-import { Folder, Pause, Play, SkipBack, SkipForward, X } from "lucide-react";
+import {
+  Check,
+  Link2,
+  Pause,
+  Play,
+  SkipBack,
+  SkipForward,
+  X,
+} from "lucide-react";
 import { BEAT_DURATIONS } from "@/app/lib/data/beat-durations";
 import { EASE_OUT, SPRING_UI } from "@/app/lib/motion";
 import { beats as beatTime } from "@/app/lib/tempo";
 import { useMotionPreference } from "@/app/lib/components/shared/MotionPreference";
+import { beatSlug } from "@/app/lib/data/beats";
 import { BEAT_PEAKS } from "@/app/lib/data/beat-peaks";
 import BeatField from "./BeatField";
 import BeatGlyph from "./BeatGlyph";
@@ -16,7 +25,6 @@ import MusicHeader from "./MusicHeader";
 import { formatTime } from "./format";
 import { useMusicPlayer } from "./MusicPlayerProvider";
 
-const TOOLBAR = 56;
 const ROW = 72;
 
 const clock = (seconds: number) => (seconds > 0 ? formatTime(seconds) : "0:00");
@@ -38,6 +46,16 @@ function QuickLook({ index }: { index: number }) {
     handleScrub,
     closeTrack,
   } = useMusicPlayer();
+
+  const [copied, setCopied] = useState(false);
+  const copyLink = () => {
+    void navigator.clipboard
+      .writeText(`${location.origin}/music?beat=${beatSlug(tracks[index])}`)
+      .then(() => {
+        setCopied(true);
+        setTimeout(() => setCopied(false), 1600);
+      });
+  };
 
   const present = useIsPresent();
   const frozen = useRef({ currentTime: liveTime, duration: liveDuration });
@@ -93,13 +111,31 @@ function QuickLook({ index }: { index: number }) {
         <p className="m-0 min-w-0 flex-1 truncate font-sans text-[length:var(--text-meta)] font-semibold text-fg">
           {beat.name}
         </p>
+        <span
+          aria-live="polite"
+          className="font-sans text-[length:var(--text-micro)] text-dim"
+        >
+          {copied ? "Link copied" : ""}
+        </span>
+        <button
+          type="button"
+          onClick={copyLink}
+          aria-label={`Copy link to ${beat.name}`}
+          className={ICON_BUTTON}
+        >
+          {copied ? (
+            <Check size={16} strokeWidth={1.75} aria-hidden="true" />
+          ) : (
+            <Link2 size={16} strokeWidth={1.75} aria-hidden="true" />
+          )}
+        </button>
       </div>
 
-      <div className="relative px-8 pb-10 pt-14">
+      <div className="relative px-5 pb-6 pt-6 sm:px-8 sm:pb-10 sm:pt-14">
         <p className="m-0 font-display text-[length:var(--size-display-xl)] font-bold leading-none tabular-nums tracking-[var(--track-display-xl)] text-fg">
           {clock(currentTime)}
         </p>
-        <dl className="m-0 mt-8 flex gap-10 font-sans tracking-[var(--track-text-sm)]">
+        <dl className="m-0 mt-5 flex gap-8 font-sans sm:mt-8 sm:gap-10 tracking-[var(--track-text-sm)]">
           {[
             ["Tempo", `${beat.tempo} BPM`],
             ["Style", beat.category],
@@ -154,7 +190,7 @@ function QuickLook({ index }: { index: number }) {
         >
           <SkipForward size={16} strokeWidth={1.75} aria-hidden="true" />
         </button>
-        <div className="relative mx-2 h-6 flex-1 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent">
+        <div className="relative mx-2 h-11 flex-1 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent">
           <span
             aria-hidden="true"
             className="absolute inset-x-0 top-1/2 h-px -translate-y-1/2 bg-rule"
@@ -196,11 +232,36 @@ export default function MusicFinder() {
     currentTime,
     duration,
     toggleTrack,
+    playTrack,
     closeTrack,
   } = useMusicPlayer();
+  const listRef = useRef<HTMLUListElement>(null);
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
-  const listRef = useRef<HTMLUListElement>(null);
+  const linked = useRef(false);
+  useEffect(() => {
+    if (linked.current) return;
+    linked.current = true;
+    const wanted = new URLSearchParams(location.search).get("beat");
+    const index = tracks.findIndex((beat) => beatSlug(beat) === wanted);
+    if (index < 0) return;
+    playTrack(index, false);
+    const row = listRef.current?.querySelectorAll("[data-row]")[index];
+    if (!row) return;
+    window.scrollTo({
+      top: row.getBoundingClientRect().top + scrollY - innerHeight * 0.25,
+      behavior: reduceMotion ? "auto" : "smooth",
+    });
+  }, [tracks, playTrack, reduceMotion]);
+  useEffect(() => {
+    history.replaceState(
+      null,
+      "",
+      activeIndex === null
+        ? location.pathname
+        : `?beat=${beatSlug(tracks[activeIndex])}`,
+    );
+  }, [activeIndex, tracks]);
 
   const rows = () =>
     Array.from(
@@ -241,29 +302,6 @@ export default function MusicFinder() {
         onKeyDown={onKeyDown}
         className="relative overflow-hidden border-y border-border"
       >
-        <div
-          className="relative flex items-center justify-center border-b border-border px-6 sm:px-8 lg:px-12"
-          style={{ height: TOOLBAR }}
-        >
-          <span
-            aria-hidden="true"
-            className="absolute left-6 flex gap-2 sm:left-8 lg:left-12"
-          >
-            <span className="h-2.5 w-2.5 rounded-full border border-rule" />
-            <span className="h-2.5 w-2.5 rounded-full border border-rule" />
-            <span className="h-2.5 w-2.5 rounded-full border border-rule" />
-          </span>
-          <h2 className="m-0 flex items-center gap-2.5 font-sans text-[length:var(--text-meta)] font-semibold tracking-[var(--track-text-sm)] text-fg">
-            <Folder
-              size={16}
-              strokeWidth={1.75}
-              className="text-accent"
-              aria-hidden="true"
-            />
-            Beats
-          </h2>
-        </div>
-
         <ul ref={listRef} className="m-0 list-none p-0">
           {tracks.map((beat, index) => {
             const selected = activeIndex === index;
@@ -282,7 +320,7 @@ export default function MusicFinder() {
                   onClick={() => toggleTrack(index)}
                   aria-pressed={selected}
                   aria-label={`${beat.name}, ${beat.category}, ${beat.tempo} BPM`}
-                  className={`flex w-full items-center gap-5 px-6 text-left transition-colors duration-[120ms] ease-[var(--ease-press)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-fg sm:px-8 lg:px-12 ${
+                  className={`flex w-full items-center gap-3 px-6 text-left sm:gap-5 transition-colors duration-[120ms] ease-[var(--ease-press)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-fg sm:px-8 lg:px-12 ${
                     selected
                       ? "bg-accent text-fg"
                       : "text-dim hover:bg-white/[0.03] hover:text-fg"
@@ -291,7 +329,7 @@ export default function MusicFinder() {
                 >
                   <span
                     aria-hidden="true"
-                    className={`w-6 font-sans text-[length:var(--text-meta)] tabular-nums ${selected ? "text-fg" : "text-dim2"}`}
+                    className={`hidden w-6 font-sans text-[length:var(--text-meta)] tabular-nums sm:block ${selected ? "text-fg" : "text-dim2"}`}
                   >
                     {String(index + 1).padStart(2, "0")}
                   </span>
@@ -312,7 +350,7 @@ export default function MusicFinder() {
                     />
                   </span>
                   <span
-                    className={`w-12 text-right font-sans text-[length:var(--text-meta)] tabular-nums tracking-[var(--track-text-sm)] ${selected ? "text-fg" : "text-dim"}`}
+                    className={`w-10 text-right font-sans text-[length:var(--text-meta)] sm:w-12 tabular-nums tracking-[var(--track-text-sm)] ${selected ? "text-fg" : "text-dim"}`}
                   >
                     {formatTime(length)}
                   </span>
@@ -324,7 +362,15 @@ export default function MusicFinder() {
       </motion.section>
       {mounted &&
         createPortal(
-          <div className="pointer-events-none fixed inset-x-3 bottom-20 z-30 flex justify-end sm:inset-x-auto sm:bottom-24 sm:right-6">
+          <div
+            onKeyDown={(event) => {
+              if (event.key !== "Escape") return;
+              const row = rows()[activeIndex ?? 0];
+              closeTrack();
+              row?.focus();
+            }}
+            className="pointer-events-none fixed inset-x-3 bottom-20 z-30 flex justify-end sm:inset-x-auto sm:bottom-24 sm:right-6"
+          >
             <AnimatePresence>
               {activeIndex !== null && <QuickLook index={activeIndex} />}
             </AnimatePresence>

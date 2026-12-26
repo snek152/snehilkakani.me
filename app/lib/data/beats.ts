@@ -24,7 +24,7 @@ export const beats: Beat[] = [
     // description: "High-energy trap beat with fast hi-hats and booming 808s",
   },
   {
-    name: "BOUNCEBACK.WAV",
+    name: "BOUNCE_BACK.WAV",
     file: "/beats/bounce_back.mp3",
     category: "synth",
     tempo: 110,
@@ -46,32 +46,32 @@ export const beats: Beat[] = [
       "Emotional synths and airy pads with a trap-inspired drum pattern",
   },
   {
-    name: "ALIENTRAP.WAV",
+    name: "ALIEN_TRAP.WAV",
     file: "/beats/alien_trap_3.mp3",
     category: "trap",
     tempo: 134,
     description: "Punchy trap drums combined with eerie, spacey synths",
   },
   {
-    name: "BREAKINGPOINT.WAV",
+    name: "BREAKING_POINT.WAV",
     file: "/beats/breaking_point.mp3",
     category: "trap",
     tempo: 99,
   },
   {
-    name: "LOOKINGBACK.WAV",
+    name: "LOOKING_BACK.WAV",
     file: "/beats/looking_back.mp3",
     category: "mellow",
     tempo: 88,
   },
   {
-    name: "LOOKINGFORWARD.WAV",
+    name: "LOOKING_FORWARD.WAV",
     file: "/beats/looking_forward.mp3",
     category: "acoustic",
     tempo: 125,
   },
   {
-    name: "BACKHOME.WAV",
+    name: "BACK_HOME.WAV",
     file: "/beats/music_final_back_home.mp3",
     category: "acoustic",
     tempo: 115,
@@ -89,6 +89,9 @@ export const beats: Beat[] = [
     tempo: 132,
   },
 ];
+
+export const beatSlug = (beat: Beat) =>
+  beat.name.replace(/\.WAV$/, "").toLowerCase();
 
 export const catalog: Beat[] = beats.map((beat, index) => ({
   seed: index,
