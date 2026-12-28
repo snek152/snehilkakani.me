@@ -149,7 +149,7 @@ function QuickLook({ index }: { index: number }) {
         </button>
       </div>
 
-      <div className="relative px-5 pb-10 pt-8 sm:px-10 sm:pb-16 sm:pt-12">
+      <div className="relative px-5 pt-8 sm:px-10 sm:pt-12">
         <p className="m-0 font-display text-[length:var(--size-display-xl)] font-bold leading-none tabular-nums tracking-[var(--track-display-xl)] text-fg">
           {clock(currentTime)}
         </p>
@@ -198,16 +198,16 @@ function QuickLook({ index }: { index: number }) {
         )}
       </div>
 
-      <div className="absolute inset-x-0 bottom-0 h-10 has-[:focus-visible]:outline-2 has-[:focus-visible]:-outline-offset-2 has-[:focus-visible]:outline-accent">
+      <div className="group relative h-10 has-[:focus-visible]:outline-2 has-[:focus-visible]:-outline-offset-2 has-[:focus-visible]:outline-accent sm:h-12">
         <span
           aria-hidden="true"
-          className="absolute inset-x-0 bottom-0 h-1.5 bg-border"
-        />
-        <span
-          aria-hidden="true"
-          className="absolute inset-x-0 bottom-0 h-1.5 origin-left bg-accent"
-          style={{ transform: `scaleX(${progress})` }}
-        />
+          className="absolute inset-x-0 bottom-0 h-1.5 origin-bottom bg-border transition-transform duration-300 ease-in-out group-hover:scale-y-[1.75]"
+        >
+          <span
+            className="absolute inset-0 origin-left bg-accent"
+            style={{ transform: `scaleX(${progress})` }}
+          />
+        </span>
         <input
           type="range"
           min={0}
