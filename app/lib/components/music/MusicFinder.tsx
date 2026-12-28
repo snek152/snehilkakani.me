@@ -96,7 +96,7 @@ function QuickLook({ index }: { index: number }) {
       exit={reduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.96 }}
       transition={reduceMotion ? { duration: 0 } : SPRING_UI}
       style={{ transformOrigin: "100% 100%" }}
-      className="pointer-events-auto relative w-full overflow-hidden rounded-sm border border-rule bg-card shadow-none sm:w-[44rem]"
+      className="pointer-events-auto relative w-full overflow-hidden rounded-sm border border-rule bg-card shadow-none sm:w-[46rem] sm:max-w-[calc(100vw-3rem)]"
     >
       <div
         aria-hidden="true"
@@ -117,7 +117,7 @@ function QuickLook({ index }: { index: number }) {
         />
       </div>
 
-      <div className="relative flex items-center gap-3 px-4 pt-3">
+      <div className="relative flex items-center gap-3 px-2 pt-3 sm:px-7 sm:pt-5">
         <button
           type="button"
           onClick={closeTrack}
@@ -149,26 +149,48 @@ function QuickLook({ index }: { index: number }) {
         </button>
       </div>
 
-      <div className="relative px-5 pb-6 pt-6 sm:px-8 sm:pb-10 sm:pt-14">
+      <div className="relative px-5 pb-10 pt-8 sm:px-10 sm:pb-16 sm:pt-12">
         <p className="m-0 font-display text-[length:var(--size-display-xl)] font-bold leading-none tabular-nums tracking-[var(--track-display-xl)] text-fg">
           {clock(currentTime)}
         </p>
-        <dl className="m-0 mt-5 flex gap-8 font-sans sm:mt-8 sm:gap-10 tracking-[var(--track-text-sm)]">
-          {[
-            ["Tempo", `${beat.tempo} BPM`],
-            ["Style", beat.category],
-            ["Length", formatTime(length)],
-          ].map(([label, value]) => (
-            <div key={label}>
-              <dt className="text-[length:var(--text-meta)] text-dim2">
-                {label}
-              </dt>
-              <dd className="m-0 mt-1 text-[length:var(--text-body)] font-medium capitalize tabular-nums text-fg">
-                {value}
-              </dd>
-            </div>
-          ))}
-        </dl>
+        <div className="mt-6 flex items-end justify-between sm:mt-10">
+          <div className="-ml-3 flex items-center gap-0.5">
+            <button
+              type="button"
+              onClick={() => skip(-1)}
+              aria-label="Previous track"
+              className={ICON_BUTTON}
+            >
+              <SkipBack size={16} strokeWidth={1.75} aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              onClick={() => toggleTrack(index)}
+              aria-pressed={isPlaying}
+              aria-label={
+                isLoading ? "Cancel loading" : isPlaying ? "Pause" : "Play"
+              }
+              className="flex h-12 w-12 items-center justify-center rounded-sm bg-fg text-bg transition-opacity duration-[120ms] ease-[var(--ease-press)] hover:opacity-90 active:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            >
+              {isPlaying || isLoading ? (
+                <Pause size={18} strokeWidth={1.75} aria-hidden="true" />
+              ) : (
+                <Play size={18} strokeWidth={1.75} aria-hidden="true" />
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={() => skip(1)}
+              aria-label="Next track"
+              className={ICON_BUTTON}
+            >
+              <SkipForward size={16} strokeWidth={1.75} aria-hidden="true" />
+            </button>
+          </div>
+          <p className="m-0 translate-y-[0.15em] font-sans text-[length:var(--text-body)] font-medium leading-none tabular-nums tracking-[var(--track-text-sm)] text-fg">
+            {beat.tempo} <span className="text-dim">BPM</span>
+          </p>
+        </div>
         {error && (
           <p className="m-0 mt-4 font-sans text-[length:var(--text-micro)] text-dim">
             {error}
@@ -176,73 +198,32 @@ function QuickLook({ index }: { index: number }) {
         )}
       </div>
 
-      <div className="relative flex items-center gap-2 border-t border-border bg-card/80 px-4 py-3">
-        <button
-          type="button"
-          onClick={() => skip(-1)}
-          aria-label="Previous track"
-          className={ICON_BUTTON}
-        >
-          <SkipBack size={16} strokeWidth={1.75} aria-hidden="true" />
-        </button>
-        <button
-          type="button"
-          onClick={() => toggleTrack(index)}
-          aria-pressed={isPlaying}
-          aria-label={
-            isLoading ? "Cancel loading" : isPlaying ? "Pause" : "Play"
-          }
-          className="flex h-10 w-10 items-center justify-center rounded-sm text-fg transition-opacity duration-[120ms] ease-[var(--ease-press)] active:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-        >
-          {isPlaying || isLoading ? (
-            <Pause size={18} strokeWidth={1.75} aria-hidden="true" />
-          ) : (
-            <Play size={18} strokeWidth={1.75} aria-hidden="true" />
-          )}
-        </button>
-        <button
-          type="button"
-          onClick={() => skip(1)}
-          aria-label="Next track"
-          className={ICON_BUTTON}
-        >
-          <SkipForward size={16} strokeWidth={1.75} aria-hidden="true" />
-        </button>
-        <div className="relative mx-2 h-11 flex-1 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent">
-          <span
-            aria-hidden="true"
-            className="absolute inset-x-0 top-1/2 h-px -translate-y-1/2 bg-rule"
-          />
-          <span
-            aria-hidden="true"
-            className="absolute inset-x-0 top-1/2 h-px origin-left -translate-y-1/2 bg-accent"
-            style={{ transform: `translateY(-50%) scaleX(${progress})` }}
-          />
-          <span
-            aria-hidden="true"
-            className="absolute top-1/2 h-3 w-0.5 -translate-x-1/2 -translate-y-1/2 bg-fg"
-            style={{ left: `${progress * 100}%` }}
-          />
-          <input
-            type="range"
-            min={0}
-            max={length || 1}
-            step={0.1}
-            value={Math.min(currentTime, length || 1)}
-            onPointerDown={startScrub}
-            onChange={(event) => {
-              const time = Number(event.target.value);
-              if (!dragging.current) return handleScrub(time);
-              scrubRef.current = time;
-              setScrub(time);
-            }}
-            aria-label={`Seek ${beat.name}`}
-            className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
-          />
-        </div>
-        <span className="w-10 text-right font-sans text-[length:var(--text-micro)] tabular-nums text-dim">
-          {formatTime(length)}
-        </span>
+      <div className="absolute inset-x-0 bottom-0 h-10 has-[:focus-visible]:outline-2 has-[:focus-visible]:-outline-offset-2 has-[:focus-visible]:outline-accent">
+        <span
+          aria-hidden="true"
+          className="absolute inset-x-0 bottom-0 h-1.5 bg-border"
+        />
+        <span
+          aria-hidden="true"
+          className="absolute inset-x-0 bottom-0 h-1.5 origin-left bg-accent"
+          style={{ transform: `scaleX(${progress})` }}
+        />
+        <input
+          type="range"
+          min={0}
+          max={length || 1}
+          step={0.1}
+          value={Math.min(currentTime, length || 1)}
+          onPointerDown={startScrub}
+          onChange={(event) => {
+            const time = Number(event.target.value);
+            if (!dragging.current) return handleScrub(time);
+            scrubRef.current = time;
+            setScrub(time);
+          }}
+          aria-label={`Seek ${beat.name}`}
+          className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+        />
       </div>
     </motion.div>
   );

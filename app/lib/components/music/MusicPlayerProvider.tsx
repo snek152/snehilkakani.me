@@ -157,17 +157,7 @@ export function MusicPlayerProvider({
       setError("Couldn't play this track.");
       setPlaybackState("error");
     };
-    const onEnded = () => {
-      const index = activeIndexRef.current;
-      if (index === null) return;
-      const next = index + 1;
-      if (next < tracks.length) {
-        playTrack(next);
-        return;
-      }
-
-      closeTrack();
-    };
+    const onEnded = () => setPlaybackState("paused");
 
     audio.addEventListener("play", onPlay);
     audio.addEventListener("playing", onPlaying);
