@@ -124,7 +124,7 @@ function QuickLook({ index }: { index: number }) {
           aria-label="Close preview"
           className={ICON_BUTTON}
         >
-          <X size={16} strokeWidth={1.75} aria-hidden="true" />
+          <X size={16} strokeWidth={2.25} aria-hidden="true" />
         </button>
         <p className="m-0 min-w-0 flex-1 truncate font-sans text-[length:var(--text-meta)] font-semibold text-fg">
           {beat.name}
@@ -142,9 +142,9 @@ function QuickLook({ index }: { index: number }) {
           className={ICON_BUTTON}
         >
           {copied ? (
-            <Check size={16} strokeWidth={1.75} aria-hidden="true" />
+            <Check size={16} strokeWidth={2.25} aria-hidden="true" />
           ) : (
-            <Link2 size={16} strokeWidth={1.75} aria-hidden="true" />
+            <Link2 size={16} strokeWidth={2.25} aria-hidden="true" />
           )}
         </button>
       </div>
@@ -161,7 +161,7 @@ function QuickLook({ index }: { index: number }) {
               aria-label="Previous track"
               className={ICON_BUTTON}
             >
-              <SkipBack size={16} strokeWidth={1.75} aria-hidden="true" />
+              <SkipBack size={16} strokeWidth={2.25} aria-hidden="true" />
             </button>
             <button
               type="button"
@@ -173,9 +173,19 @@ function QuickLook({ index }: { index: number }) {
               className="flex h-12 w-12 items-center justify-center rounded-sm bg-fg text-bg transition-opacity duration-[120ms] ease-[var(--ease-press)] hover:opacity-90 active:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
               {isPlaying || isLoading ? (
-                <Pause size={18} strokeWidth={1.75} aria-hidden="true" />
+                <Pause
+                  size={18}
+                  strokeWidth={1.75}
+                  fill="currentColor"
+                  aria-hidden="true"
+                />
               ) : (
-                <Play size={18} strokeWidth={1.75} aria-hidden="true" />
+                <Play
+                  size={18}
+                  strokeWidth={1.75}
+                  fill="currentColor"
+                  aria-hidden="true"
+                />
               )}
             </button>
             <button
@@ -184,7 +194,7 @@ function QuickLook({ index }: { index: number }) {
               aria-label="Next track"
               className={ICON_BUTTON}
             >
-              <SkipForward size={16} strokeWidth={1.75} aria-hidden="true" />
+              <SkipForward size={16} strokeWidth={2.25} aria-hidden="true" />
             </button>
           </div>
           <p className="m-0 translate-y-[0.15em] font-sans text-[length:var(--text-body)] font-medium leading-none tabular-nums tracking-[var(--track-text-sm)] text-fg">
