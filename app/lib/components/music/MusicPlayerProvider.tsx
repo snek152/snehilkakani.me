@@ -29,7 +29,7 @@ interface MusicPlayerContextValue {
   playTrack: (index: number, autoplay?: boolean) => void;
   toggleTrack: (index: number) => void;
   skip: (direction: 1 | -1) => void;
-  handleScrub: (event: React.ChangeEvent<HTMLInputElement>) => void;
+  handleScrub: (time: number) => void;
   closeTrack: () => void;
 }
 
@@ -240,25 +240,21 @@ export function MusicPlayerProvider({
     [playTrack, tracks.length],
   );
 
-  const handleScrub = useCallback(
-    (event: React.ChangeEvent<HTMLInputElement>) => {
-      const audio = audioRef.current;
-      const nextTime = Number(event.target.value);
-      if (
-        !audio ||
-        !Number.isFinite(nextTime) ||
-        !Number.isFinite(audio.duration) ||
-        audio.duration <= 0
-      ) {
-        return;
-      }
+  const handleScrub = useCallback((nextTime: number) => {
+    const audio = audioRef.current;
+    if (
+      !audio ||
+      !Number.isFinite(nextTime) ||
+      !Number.isFinite(audio.duration) ||
+      audio.duration <= 0
+    ) {
+      return;
+    }
 
-      const clampedTime = Math.min(Math.max(nextTime, 0), audio.duration);
-      audio.currentTime = clampedTime;
-      setCurrentTime(clampedTime);
-    },
-    [],
-  );
+    const clampedTime = Math.min(Math.max(nextTime, 0), audio.duration);
+    audio.currentTime = clampedTime;
+    setCurrentTime(clampedTime);
+  }, []);
 
   const onMediaToggle = useCallback(() => {
     if (activeIndexRef.current !== null) toggleTrack(activeIndexRef.current);

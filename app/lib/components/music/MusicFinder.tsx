@@ -57,11 +57,29 @@ function QuickLook({ index }: { index: number }) {
       });
   };
 
+  const [scrub, setScrub] = useState<number | null>(null);
+  const scrubRef = useRef<number | null>(null);
+  const dragging = useRef(false);
+  const startScrub = () => {
+    dragging.current = true;
+    const end = () => {
+      window.removeEventListener("pointerup", end);
+      window.removeEventListener("pointercancel", end);
+      dragging.current = false;
+      if (scrubRef.current !== null) handleScrub(scrubRef.current);
+      scrubRef.current = null;
+      setScrub(null);
+    };
+    window.addEventListener("pointerup", end);
+    window.addEventListener("pointercancel", end);
+  };
+
   const present = useIsPresent();
   const frozen = useRef({ currentTime: liveTime, duration: liveDuration });
   if (present)
     frozen.current = { currentTime: liveTime, duration: liveDuration };
-  const { currentTime, duration } = frozen.current;
+  const { duration } = frozen.current;
+  const currentTime = scrub ?? frozen.current.currentTime;
 
   const beat = tracks[index];
   const isPlaying = playbackState === "playing";
@@ -211,7 +229,13 @@ function QuickLook({ index }: { index: number }) {
             max={length || 1}
             step={0.1}
             value={Math.min(currentTime, length || 1)}
-            onChange={handleScrub}
+            onPointerDown={startScrub}
+            onChange={(event) => {
+              const time = Number(event.target.value);
+              if (!dragging.current) return handleScrub(time);
+              scrubRef.current = time;
+              setScrub(time);
+            }}
             aria-label={`Seek ${beat.name}`}
             className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
           />

@@ -516,6 +516,10 @@ none; }` off that attribute — `display`, not `opacity`, because the layer
 - `bars` — the five-band levels driving `BeatField` in `MusicFinder` — rest at a visible `0.12` per bar while idle, so the
   meter reads as a shape rather than a gap, and collapses back to that rest
   value the instant playback stops or reduced motion is active.
+- The seek bar commits one seek on pointer release; during a drag it only moves
+  the thumb and clock (`scrub` state in `QuickLook`). Seeking on every `input`
+  event fired a seek per pixel of mouse jitter, and each one was audible as a
+  stutter ("dun dun") before the track settled.
 - `toggleTrack` branches on `playbackState`, not `audio.paused`: while a
   track is `loading`, `play()` has already fired but `audio.paused` can
   still read `true` until the browser actually produces frames. Branching on
